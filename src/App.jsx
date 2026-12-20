@@ -1,5 +1,5 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
-import { Home, Users, History, UserRound } from 'lucide-react'
+import { Home, Users, History, UserRound, ShieldCheck } from 'lucide-react'
 import { useAuth } from './lib/auth.jsx'
 import Login from './pages/Login.jsx'
 import Inicio from './pages/Inicio.jsx'
@@ -13,6 +13,9 @@ import NuevosEstudios from './pages/NuevosEstudios.jsx'
 import NuevaSalud from './pages/NuevaSalud.jsx'
 import NuevaConstancia from './pages/NuevaConstancia.jsx'
 import NuevaDefuncion from './pages/NuevaDefuncion.jsx'
+import AdminMedicos from './pages/AdminMedicos.jsx'
+import { EstadoCuenta, AceptarPrivacidad, Bienvenida } from './pages/Acceso.jsx'
+import { PRIVACIDAD_VERSION } from './lib/privacidad'
 
 export default function App() {
   const { session, cuenta } = useAuth()
@@ -20,6 +23,10 @@ export default function App() {
   if (session === undefined) return <Cargando />
   if (!session) return <Routes><Route path="*" element={<Login />} /></Routes>
   if (!cuenta) return <Cargando texto="Cargando tu perfil…" />
+  // Acceso por pasos: aprobación → aviso de privacidad → bienvenida
+  if (cuenta.estado && cuenta.estado !== 'aprobado') return <EstadoCuenta />
+  if (cuenta.privacidad_version !== PRIVACIDAD_VERSION) return <AceptarPrivacidad />
+  if (cuenta.bienvenida_vista === false) return <Bienvenida />
 
   return (
     <div className="app">
@@ -28,6 +35,7 @@ export default function App() {
         <NavLink to="/pacientes" className={({ isActive }) => isActive ? 'activo' : ''}><Users size={22} aria-hidden="true" />Pacientes</NavLink>
         <NavLink to="/historial" className={({ isActive }) => isActive ? 'activo' : ''}><History size={22} aria-hidden="true" />Historial</NavLink>
         <NavLink to="/perfil" className={({ isActive }) => isActive ? 'activo' : ''}><UserRound size={22} aria-hidden="true" />Mi perfil</NavLink>
+        {cuenta.es_admin && <NavLink to="/admin/medicos" className={({ isActive }) => isActive ? 'activo' : ''}><ShieldCheck size={22} aria-hidden="true" />Médicos</NavLink>}
       </nav>
       <main className="contenido">
         <Routes>
@@ -42,6 +50,7 @@ export default function App() {
           <Route path="/nuevo/constancia" element={<NuevaConstancia />} />
           <Route path="/nuevo/defuncion" element={<NuevaDefuncion />} />
           <Route path="/documento/:id" element={<Documento />} />
+          {cuenta.es_admin && <Route path="/admin/medicos" element={<AdminMedicos />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, FlaskConical, HeartPulse, FileText, Cross } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { supabase, rpc } from '../lib/supabase'
 import { useAuth } from '../lib/auth.jsx'
 import { fechaHumana, TIPOS } from '../lib/util'
 import Hoja from '../components/Hoja.jsx'
 
-const VERSION = '0.4.2'
-const NOVEDADES = ['Subir firma, sello o logo ya funciona en iPhone', 'Si la imagen no se puede abrir (por ejemplo HEIC), te avisa qué hacer']
+const VERSION = '0.5.0'
+const NOVEDADES = ['Nuevos médicos pueden solicitar su cuenta desde la app', 'Aviso de privacidad y bienvenida guiada al entrar por primera vez', 'Tus pacientes siguen siendo solo tuyos']
 
 const DOCS = [
   { tipo: 'receta', ruta: '/nuevo/receta', icono: null },
@@ -35,6 +35,13 @@ export default function Inicio() {
       .then(({ data }) => setRecientes(data || []))
   }, [])
 
+  // Administrador: aviso de solicitudes de médicos pendientes
+  const [pendientes, setPendientes] = useState(0)
+  useEffect(() => {
+    if (!cuenta.es_admin) return
+    rpc('admin_medicos').then((l) => setPendientes(l.filter((m) => m.estado === 'pendiente').length)).catch(() => {})
+  }, [cuenta.es_admin])
+
   const nombreCorto = cuenta.nombre.split(' ')[0]
   return (
     <div className="flex flex-col gap-6 entrar">
@@ -42,6 +49,13 @@ export default function Inicio() {
         <span className="text-sm text-[var(--muted)] capitalize">{new Date().toLocaleDateString('es-SV', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/El_Salvador' })}</span>
         <h1 className="titulo">{saludo()}, {cuenta.titulo === 'Dra.' ? 'Dra.' : 'Dr.'} {nombreCorto}</h1>
       </header>
+
+      {pendientes > 0 && (
+        <Link to="/admin/medicos" className="tarjeta entrar no-underline text-inherit flex items-center justify-between gap-3 !bg-[var(--accent-soft)]">
+          <span><b>{pendientes}</b> {pendientes === 1 ? 'solicitud de médico pendiente' : 'solicitudes de médicos pendientes'}</span>
+          <span className="text-sm text-[var(--accent)]">Revisar</span>
+        </Link>
+      )}
 
       <section className="flex flex-col gap-3">
         <span className="etiqueta">Nuevo documento</span>
